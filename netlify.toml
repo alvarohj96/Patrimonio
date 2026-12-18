@@ -1,0 +1,6 @@
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_API_KEY"
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
