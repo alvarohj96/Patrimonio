@@ -1,4 +1,5 @@
-import { serializarRegistrosCsv } from '../../shared/csv-patrimonio';
+import { parsearCsvRegistros, ResultadoImportacionCsv, serializarRegistrosCsv } from '../../shared/csv-patrimonio';
+import { hayFlujos } from '../../shared/flujo-neto';
 import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -407,6 +408,7 @@ export class PatrimonioMensualComponent implements OnInit {
       panelClass: 'dialogo-responsivo', // Opcional por si quieres estilos globales
       data: {
         mes: this.formatMes(reg.mes),
+        mesIso: reg.mes,
         valores: reg.valores
       }
     });
@@ -443,71 +445,50 @@ export class PatrimonioMensualComponent implements OnInit {
     const lector = new FileReader();
 
     lector.onload = () => {
-      const texto = lector.result as string;
+      const resultado = parsearCsvRegistros(lector.result as string);
 
-      const lineas = texto.split(/\r?\n/).filter(l => l.trim() !== "");
-
-      if (lineas.length <= 1) {
+      if (!resultado) {
         alert("El archivo CSV está vacío o no tiene datos válidos.");
+        event.target.value = "";
         return;
       }
 
-      // Saltamos la cabecera
-      lineas.shift();
-
-      const registrosMap: { [mes: string]: any } = {};
-
-      lineas.forEach(linea => {
-        const [mes, categoria, subcategoria, valorStr, deudaStr, cantidadStr] = linea.split(";");
-
-        if (!mes || !categoria || !subcategoria || !valorStr) return;
-
-        const valor = Number(valorStr);
-        if (isNaN(valor)) return;
-
-        // Crear registro si no existe
-        if (!registrosMap[mes]) {
-          registrosMap[mes] = {
-            mes,
-            valores: {}
-          };
-        }
-
-        // Crear categoría si no existe
-        if (!registrosMap[mes].valores[categoria]) {
-          registrosMap[mes].valores[categoria] = {};
-        }
-
-        const deuda = deudaStr ? Number(deudaStr) : 0;
-        const cantidad = cantidadStr && cantidadStr.trim() !== '' ? Number(cantidadStr) : undefined;
-
-        registrosMap[mes].valores[categoria][subcategoria] = {
-          valor,
-          deuda: categoria === 'Inmuebles' ? deuda : 0,
-          ...(cantidad != null && !isNaN(cantidad) && cantidad > 0 ? { cantidad } : {})
-        };
-      });
-
-      // Pasar de mapa a array
-      const registrosImportados = Object.values(registrosMap);
-
-      // Guardar en servicio
-      this.patrimonioService.actualizarRegistros(registrosImportados as any);
-
-      // Sincronizar subcategorías
-      registrosImportados.forEach((reg: any) => {
-        Object.keys(reg.valores).forEach(cat => {
-          Object.keys(reg.valores[cat]).forEach(sub => {
-            this.patrimonioService.addSubcategoria(cat, sub);
-          });
+      // Un CSV sin la columna de flujo sustituiría los datos actuales y borraría los flujos ya registrados
+      if (!resultado.incluyeFlujos && hayFlujos(this.patrimonioService.getRegistros())) {
+        this.dialog.open(ConfirmDialogComponent, {
+          width: '420px',
+          data: {
+            mensaje: 'Este CSV no incluye la columna «Flujo neto (€)». Al importarlo se perderán los flujos '
+              + '(aportaciones y retiradas) que ya tienes registrados. ¿Continuar?'
+          }
+        }).afterClosed().subscribe(ok => {
+          if (ok) this.aplicarImportacion(resultado);
+          event.target.value = "";
         });
-      });
+        return;
+      }
 
-      alert("Datos importados correctamente.");
+      this.aplicarImportacion(resultado);
       event.target.value = ""; // Reset input
     };
 
     lector.readAsText(archivo, "utf-8");
+  }
+
+  private aplicarImportacion(resultado: ResultadoImportacionCsv) {
+    // Guardar en servicio
+    this.patrimonioService.actualizarRegistros(resultado.registros);
+
+    // Sincronizar subcategorías
+    resultado.registros.forEach(reg => {
+      Object.keys(reg.valores).forEach(cat => {
+        Object.keys(reg.valores[cat]).forEach(sub => {
+          this.patrimonioService.addSubcategoria(cat, sub);
+        });
+      });
+    });
+
+    alert("Datos importados correctamente.");
   }
 
   confirmarBorradoTotal() {

@@ -287,6 +287,45 @@
 
       </ng-container>
 
+      <!-- FLUJO NETO: dinero que ha entrado o salido de esta posición (opcional) -->
+      <section class="flujo" aria-label="Flujo neto">
+        <div class="fila-doble">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Dinero que ha entrado o salido</mat-label>
+            <mat-select [(ngModel)]="modoFlujo" name="modoFlujo" (selectionChange)="alCambiarModoFlujo()">
+              <mat-option *ngFor="let o of opcionesModoFlujo" [value]="o.valor">{{ o.etiqueta }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" *ngIf="modoFlujo === 'aportacion' || modoFlujo === 'retirada'">
+            <mat-label>Importe {{ modoFlujo === 'aportacion' ? 'aportado' : 'retirado' }}</mat-label>
+            <input
+              matInput
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0"
+              [(ngModel)]="importeFlujo"
+              name="importeFlujo">
+            <span matSuffix>€&nbsp;</span>
+          </mat-form-field>
+        </div>
+
+        <p class="flujo-ayuda">
+          Opcional. Incluye traspasos (en el destino como aportación y en el origen como retirada), compras, ventas y reformas
+          desde el registro anterior.
+          <ng-container *ngIf="categoria === 'Inmuebles'">Aquí, tu parte (sin aplicar el %). La amortización de la hipoteca se calcula sola con el cambio de deuda.</ng-container>
+        </p>
+
+        <div class="flujo-sugerencia" *ngIf="sugerenciaPendiente() as sug">
+          <mat-icon aria-hidden="true">lightbulb</mat-icon>
+          <span class="flujo-sugerencia-texto">{{ sug.texto }}</span>
+          <button mat-button type="button" class="btn-usar" (click)="aplicarSugerencia()">
+            Usar {{ sug.importe | number:'1.2-2' }} €
+          </button>
+        </div>
+      </section>
+
     </ng-container>
 
     <!-- AÑADIDO EN ESTA SESIÓN (con deshacer) -->

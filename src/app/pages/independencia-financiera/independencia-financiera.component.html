@@ -130,7 +130,11 @@
           <button type="button" class="chip-btn chip-btn--sugerencia" (click)="usarAhorroSugerido()">
             <mat-icon aria-hidden="true">auto_awesome</mat-icon>
             Usar {{ euros(s.importe) }}/mes
-            <span class="chip-btn-nota">variación media de tus últimos {{ s.meses }} meses (incluye revalorizaciones)</span>
+            @if (s.origen === 'flujos') {
+              <span class="chip-btn-nota">ahorro neto real (aportaciones + amortización) de {{ s.meses }} meses con flujos registrados</span>
+            } @else {
+              <span class="chip-btn-nota">variación media de tus últimos {{ s.meses }} meses (incluye revalorizaciones)</span>
+            }
           </button>
         }
 

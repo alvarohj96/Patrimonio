@@ -1,0 +1,16 @@
+<article class="tarjeta">
+  <header class="cabecera">
+    <h2 class="titulo">Aportaciones, amortización y resultado</h2>
+    <p class="subtitulo">{{ subtitulo() }}</p>
+  </header>
+
+  @if (hayDatos()) {
+    <div class="grafico">
+      <canvas baseChart type="bar" [data]="datos()" [options]="opciones()"
+        role="img" aria-label="Gráfico waterfall del patrimonio: inicial, aportaciones, amortización, resultado y final"></canvas>
+    </div>
+    <p class="pie">El eje no parte de 0 para que se vean los movimientos; las barras de patrimonio están recortadas.</p>
+  } @else {
+    <div class="vacio">No hay movimientos en este periodo.</div>
+  }
+</article>

@@ -15,15 +15,18 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { GestionarCategoriasComponent } from '../../shared/gestionar-categorias/gestionar-categorias.component';
 import { GestionarSubcategoriasComponent } from '../../shared/gestionar-subcategorias/gestionar-subcategorias.component';
-import { PatrimonioService, RegistroMensual } from '../../services/patrimonio.service';
+import { EntradaSubcategoria, PatrimonioService, RegistroMensual } from '../../services/patrimonio.service';
+import {
+  ModoFlujo,
+  OPCIONES_MODO_FLUJO,
+  aModoFlujo,
+  desdeModoFlujo,
+  flujoDeEntrada,
+  sugerirFlujoPorCantidad
+} from '../flujo-neto';
 
 /** Valor guardado para una subcategoría en un mes (mismo formato que el servicio). */
-type Entrada = {
-  valor: number;
-  deuda?: number;
-  porcentaje?: number;
-  cantidad?: number;
-};
+type Entrada = EntradaSubcategoria;
 
 /** Valores tal y como se escriben en el formulario (Inmuebles: importes brutos, sin aplicar el %). */
 type ValoresFormulario = {
@@ -89,6 +92,14 @@ export class FormularioMensualDialogComponent {
   cantidad: number | null = null;
 
   porcentajePropiedad = 100;
+
+  /** Flujo neto de la posición este mes: «Sin dato» por defecto (nunca se asume 0). */
+  modoFlujo: ModoFlujo = 'sin-dato';
+  importeFlujo: number | null = null;
+  readonly opcionesModoFlujo = OPCIONES_MODO_FLUJO;
+
+  /** Último registro (de cualquier mes anterior) de la subcategoría seleccionada, tal como se guardó. */
+  private anteriorRaw: Entrada | null = null;
 
   // -------------------------------------------------------
   // Categorías para las que tiene sentido guardar unidades
@@ -274,6 +285,14 @@ export class FormularioMensualDialogComponent {
     this.deuda = 0;
     this.porcentajePropiedad = 100;
     this.cantidad = null;
+    this.modoFlujo = 'sin-dato';
+    this.importeFlujo = null;
+  }
+
+  private cargarFlujo(e: Entrada) {
+    const f = aModoFlujo(flujoDeEntrada(e));
+    this.modoFlujo = f.modo;
+    this.importeFlujo = f.importe;
   }
 
   // =======================================================
@@ -308,6 +327,7 @@ export class FormularioMensualDialogComponent {
     const existente = this.entradaDelMes(this.categoria, sub);
     if (existente) {
       this.cargarEnFormulario(this.aFormulario(this.categoria, existente));
+      this.cargarFlujo(existente);
     } else {
       this.limpiarFormulario();
     }
@@ -326,6 +346,7 @@ export class FormularioMensualDialogComponent {
   /** Busca el valor más reciente de la subcategoría en meses anteriores al seleccionado. */
   private actualizarAnterior() {
     this.anterior = null;
+    this.anteriorRaw = null;
     if (!this.categoria || !this.subcategoria) return;
 
     const previos = this.registros
@@ -334,6 +355,7 @@ export class FormularioMensualDialogComponent {
 
     if (previos.length) {
       const r = previos[0];
+      this.anteriorRaw = r.valores[this.categoria][this.subcategoria];
       this.anterior = {
         mes: r.mes,
         form: this.aFormulario(this.categoria, r.valores[this.categoria][this.subcategoria])
@@ -428,7 +450,81 @@ export class FormularioMensualDialogComponent {
   /** Hay categoría, subcategoría, mes y un importe válido (0 € también lo es). */
   puedeGuardar(): boolean {
     return !!this.categoria && !!this.subcategoria && !!this.mes
-      && typeof this.valor === 'number' && Number.isFinite(this.valor) && this.valor >= 0;
+      && typeof this.valor === 'number' && Number.isFinite(this.valor) && this.valor >= 0
+      && this.flujoValido();
+  }
+
+  // =======================================================
+  //  FLUJO NETO
+  // =======================================================
+
+  /** Aportación/retirada exigen un importe mayor que 0; «Sin dato» y «Sin flujo» no llevan importe. */
+  flujoValido(): boolean {
+    if (this.modoFlujo !== 'aportacion' && this.modoFlujo !== 'retirada') return true;
+    return typeof this.importeFlujo === 'number' && Number.isFinite(this.importeFlujo) && this.importeFlujo > 0;
+  }
+
+  /** Flujo con signo que se guardaría; `null` = sin dato (no se guarda nada). */
+  flujoActual(): number | null {
+    return desdeModoFlujo(this.modoFlujo, this.importeFlujo);
+  }
+
+  alCambiarModoFlujo() {
+    if (this.modoFlujo !== 'aportacion' && this.modoFlujo !== 'retirada') this.importeFlujo = null;
+  }
+
+  private netoDe(e: Entrada | number): number {
+    return typeof e === 'number' ? e : (e.valor ?? 0) - (e.deuda ?? 0);
+  }
+
+  /**
+   * Flujo sugerido (solo se aplica si el usuario lo acepta): el valor neto actual en un alta, la variación
+   * del saldo en Liquidez, o Δcantidad × precio medio en Fondos/Acciones/Cripto.
+   */
+  sugerenciaFlujo(): { importe: number; texto: string } | null {
+    if (!this.categoria || !this.subcategoria) return null;
+    if (typeof this.valor !== 'number' || !Number.isFinite(this.valor)) return null;
+
+    const neto = this.categoria === 'Inmuebles' ? this.netoInmueble() : this.valor;
+    const previo = this.anteriorRaw;
+    const netoPrevio = previo ? this.netoDe(previo) : 0;
+
+    if (!previo || netoPrevio <= 0) {
+      return neto > 0
+        ? { importe: this.r2(neto), texto: 'Alta de posición: el flujo sugerido es su valor neto actual.' }
+        : null;
+    }
+
+    if (this.categoria.toLowerCase().includes('liquidez')) {
+      return {
+        importe: this.r2(neto - netoPrevio),
+        texto: 'Liquidez: el flujo sugerido es la variación del saldo (el resultado serán solo los intereses).'
+      };
+    }
+
+    if (this.mostrarCampoUnidades() && typeof previo !== 'number') {
+      const f = sugerirFlujoPorCantidad(
+        { neto: netoPrevio, cantidad: previo.cantidad },
+        { neto, cantidad: this.cantidad }
+      );
+      if (f !== null) return { importe: f, texto: 'Por unidades: variación de la cantidad × precio medio.' };
+    }
+
+    return null;
+  }
+
+  /** La sugerencia, mientras no coincida con lo que ya está elegido. */
+  sugerenciaPendiente(): { importe: number; texto: string } | null {
+    const s = this.sugerenciaFlujo();
+    return s && this.flujoActual() !== s.importe ? s : null;
+  }
+
+  aplicarSugerencia() {
+    const s = this.sugerenciaFlujo();
+    if (!s) return;
+    const f = aModoFlujo(s.importe);
+    this.modoFlujo = f.modo;
+    this.importeFlujo = f.importe;
   }
 
   /** Inmuebles: parte neta (valor − deuda) que corresponde al % de propiedad. */
@@ -469,6 +565,8 @@ export class FormularioMensualDialogComponent {
     }
 
     const previo = registro.valores[this.categoria][this.subcategoria];
+    const flujo = this.flujoActual();
+    const flujoGuardado = flujo !== null ? { flujoNeto: flujo } : {};
 
     let valorGuardado = valor;
     let deudaGuardada = 0;
@@ -485,7 +583,8 @@ export class FormularioMensualDialogComponent {
       registro.valores[this.categoria][this.subcategoria] = {
         valor: valorNeto,
         deuda: deudaNeta,
-        porcentaje: this.porcentajePropiedad
+        porcentaje: this.porcentajePropiedad,
+        ...flujoGuardado
       };
 
       valorGuardado = valorNeto;
@@ -500,7 +599,8 @@ export class FormularioMensualDialogComponent {
         valor,
         deuda: 0,
         porcentaje: 100,
-        ...(this.cantidad !== null && this.cantidad > 0 ? { cantidad: this.cantidad } : {})
+        ...(this.cantidad !== null && this.cantidad > 0 ? { cantidad: this.cantidad } : {}),
+        ...flujoGuardado
       };
 
     }
@@ -680,7 +780,9 @@ export class FormularioMensualDialogComponent {
       // Nunca machacamos un valor que ya existe en el mes destino
       if (registro.valores[c.categoria][c.subcategoria]) continue;
 
-      registro.valores[c.categoria][c.subcategoria] = { ...c.entrada };
+      // El flujo es de cada mes: copiar el valor nunca copia el flujo
+      const { flujoNeto: _flujo, ...sinFlujo } = c.entrada;
+      registro.valores[c.categoria][c.subcategoria] = sinFlujo;
 
       this.entradasSesion.push({
         mes: this.mes,

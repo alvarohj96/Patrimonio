@@ -3,6 +3,21 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { CategoriaPatrimonio } from '../models/objetivos-inversion';
 
+/** Valor guardado para una subcategoría en un mes. */
+export interface EntradaSubcategoria {
+  valor: number;
+  deuda?: number;
+  porcentaje?: number;
+  cantidad?: number;   // unidades de activo (BTC, ETH, acciones, etc.)
+  /**
+   * Dinero que entró (+) o salió (−) de la posición desde el registro anterior de esta
+   * subcategoría: aportación, retirada, traspaso, compra/venta, reforma… En Inmuebles es «tu parte»
+   * (sin aplicar el % de propiedad). Ausente (o `null`) = «sin dato»; `0` = «sin flujo».
+   * La amortización de la hipoteca NO va aquí: se deriva del cambio de deuda.
+   */
+  flujoNeto?: number | null;
+}
+
 /**
  * Interfaz centralizada: exporta el tipo para que componentes lo importen
  */
@@ -10,12 +25,7 @@ export interface RegistroMensual {
   mes: string;
   valores: {
     [categoria: string]: {
-      [subcategoria: string]: {
-        valor: number;
-        deuda?: number;
-        porcentaje?: number;
-        cantidad?: number;   // unidades de activo (BTC, ETH, acciones, etc.)
-      };
+      [subcategoria: string]: EntradaSubcategoria;
     };
   };
 }
@@ -326,7 +336,7 @@ export class PatrimonioService {
       } else {
         return { mes: r?.mes || '', valores: {} };
       }
-    });
+    }).map(r => this.sanearFlujos(r));
 
     // Guardar mapa actualizado (por si añadimos 'General' u otras)
     this.saveSubcategorias();
@@ -338,6 +348,21 @@ export class PatrimonioService {
 
     return converted;
   }
+  /**
+   * `flujoNeto` solo puede ser un número finito: cualquier otra cosa (`null`, texto, NaN…) se
+   * interpreta como «sin dato» y se quita la clave. Nunca se inventa un 0.
+   */
+  private sanearFlujos(r: RegistroMensual): RegistroMensual {
+    Object.values(r?.valores ?? {}).forEach(subs =>
+      Object.values(subs ?? {}).forEach((e: any) => {
+        if (e && typeof e === 'object' && 'flujoNeto' in e
+          && !(typeof e.flujoNeto === 'number' && Number.isFinite(e.flujoNeto))) {
+          delete e.flujoNeto;
+        }
+      }));
+    return r;
+  }
+
   // --------------------------------------------------------------------
   // RESET TOTAL DEL SISTEMA 
   // --------------------------------------------------------------------

@@ -188,3 +188,25 @@
     padding: 28px 24px 48px;
   }
 }
+
+/* ---------- Aportaciones vs rentabilidad: cabecera de sección ---------- */
+.cabecera-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titulo-seccion {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.subtitulo-seccion {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--dash-texto-suave);
+}

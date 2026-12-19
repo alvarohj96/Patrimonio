@@ -1,0 +1,33 @@
+@use '../../../../shared/dashboard' as dash;
+
+:host {
+  @include dash.celda-grid;
+}
+
+.tarjeta {
+  @include dash.tarjeta;
+  gap: 12px;
+}
+
+.titulo {
+  @include dash.titulo;
+}
+
+.subtitulo {
+  @include dash.subtitulo;
+}
+
+.grafico {
+  position: relative;
+  width: 100%;
+  height: 16rem;
+}
+
+.pie {
+  @include dash.pie;
+  margin: 0;
+}
+
+.vacio {
+  @include dash.estado-vacio;
+}

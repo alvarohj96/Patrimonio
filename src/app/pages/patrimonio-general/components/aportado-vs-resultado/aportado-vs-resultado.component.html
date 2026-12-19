@@ -1,0 +1,18 @@
+<article class="tarjeta">
+  <header class="cabecera">
+    <h2 class="titulo">Capital aportado vs resultado</h2>
+    <p class="subtitulo">Acumulado desde el primer mes registrado (aportaciones netas + amortización)</p>
+  </header>
+
+  @if (hayDatos()) {
+    <div class="grafico">
+      <canvas baseChart type="line" [data]="datos()" [options]="opciones()"
+        role="img" aria-label="Capital aportado acumulado frente a resultado acumulado"></canvas>
+    </div>
+    @if (haySinAtribuir()) {
+      <p class="pie">«Sin atribuir» es la variación de meses o posiciones sin flujo registrado: no se sabe si fue aportación o mercado.</p>
+    }
+  } @else {
+    <div class="vacio">Registra al menos dos meses para ver la evolución.</div>
+  }
+</article>

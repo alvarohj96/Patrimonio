@@ -24,6 +24,7 @@ import {
   ParametrosProyeccion,
   Periodicidad
 } from '../../models/independencia-financiera';
+import { AportacionesRentabilidadService } from '../../services/aportaciones-rentabilidad.service';
 import { PatrimonioService } from '../../services/patrimonio.service';
 import { SimuladorIndependenciaService } from '../../services/simulador-independencia.service';
 
@@ -59,6 +60,7 @@ export class IndependenciaFinancieraComponent {
 
   private readonly patrimonio = inject(PatrimonioService);
   private readonly calculo = inject(SimuladorIndependenciaService);
+  private readonly aportaciones = inject(AportacionesRentabilidadService);
 
   readonly horizontesRapidos = [10, 20, 30];
   readonly tasasRapidas = [3, 3.5, 4, 5];
@@ -142,15 +144,20 @@ export class IndependenciaFinancieraComponent {
   readonly patrimonioInicial = computed(() =>
     Math.max(0, this.usarRegistrado() ? this.patrimonioRegistrado() : (this.patrimonioManual() ?? 0)));
 
-  /** Variación media mensual reciente del patrimonio (referencia para estimar el ahorro). */
-  readonly ahorroSugerido = computed(() => {
+  /**
+   * Referencia para estimar el ahorro: la media real de ahorro neto (aportaciones + amortización) si hay
+   * meses con todos los flujos conocidos; si no, la variación media mensual del patrimonio.
+   */
+  readonly ahorroSugerido = computed<{ importe: number; meses: number; origen: 'flujos' | 'variacion' } | null>(() => {
     const categorias = this.categoriasVista().filter(c => c.incluida).map(c => c.nombre);
+    const real = this.aportaciones.ahorroNetoMedio(this.registros(), categorias);
+    if (real) return real.importe > 0 ? { importe: Math.round(real.importe), meses: real.meses, origen: 'flujos' } : null;
     const totales = this.registros().map(r => {
       const netos = this.patrimonio.valorNetoPorCategoria([r]);
       return { mes: r.mes, total: categorias.reduce((s, nombre) => s + (netos[nombre] ?? 0), 0) };
     });
     const v = this.calculo.variacionMediaMensual(totales);
-    return v && v.importe > 0 ? { importe: Math.round(v.importe), meses: v.meses } : null;
+    return v && v.importe > 0 ? { importe: Math.round(v.importe), meses: v.meses, origen: 'variacion' } : null;
   });
 
   // ------------------------------------------------------

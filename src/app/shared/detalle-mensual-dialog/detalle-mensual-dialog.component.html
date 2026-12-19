@@ -31,6 +31,39 @@
     <span class="total-valor">{{ totalMes | number:'1.2-2' }} €</span>
   </div>
 
+  <!-- ===== De dónde viene la variación ===== -->
+  <ng-container *ngIf="detalleFlujos as d">
+    <h3 class="subtitulo">De dónde viene la variación</h3>
+    <p class="flujos-periodo" *ngIf="d.total.hayHueco">
+      Hay huecos en el histórico: el periodo real es {{ periodo(d.total.desde, d.total.hasta) }}.
+    </p>
+
+    <dl class="flujos-resumen">
+      <div><dt>Variación del patrimonio</dt><dd class="valor-sensible">{{ euros(d.total.variacion, { decimales: 2, signo: true }) }}</dd></div>
+      <div><dt>Aportaciones netas</dt><dd class="valor-sensible">{{ euros(d.total.flujo, { decimales: 2, signo: true }) }}</dd></div>
+      <div><dt>Amortización de deuda</dt><dd class="valor-sensible">{{ euros(d.total.amortizacion, { decimales: 2, signo: true }) }}</dd></div>
+      <div><dt>Resultado de mercado</dt><dd class="valor-sensible">{{ euros(d.total.resultado, { decimales: 2, signo: true }) }}</dd></div>
+      <div *ngIf="d.total.sinAtribuir !== 0"><dt>Sin atribuir (sin flujo registrado)</dt><dd class="valor-sensible">{{ euros(d.total.sinAtribuir, { decimales: 2, signo: true }) }}</dd></div>
+      <div>
+        <dt>Rentabilidad del periodo</dt>
+        <dd>{{ d.total.rentabilidad === null ? 'sin datos' : porcentaje(d.total.rentabilidad, 2, true) }}
+          <span class="flujos-cobertura" *ngIf="d.total.rentabilidad !== null">· cubre el {{ porcentaje(d.total.cobertura * 100, 0) }} del patrimonio</span>
+        </dd>
+      </div>
+    </dl>
+
+    <div class="flujos-categoria" *ngFor="let c of d.categorias">
+      <h4>{{ c.categoria }}</h4>
+      <div class="flujos-fila" *ngFor="let t of c.posiciones">
+        <span class="flujos-sub">{{ t.subcategoria }}<em *ngIf="t.tipo !== 'normal'"> · {{ t.tipo === 'alta' ? 'alta' : 'baja' }}</em></span>
+        <span class="valor-sensible">flujo {{ importeOSinDato(t.flujo) }}</span>
+        <span class="valor-sensible" *ngIf="t.amortizacion !== 0">amort. {{ euros(t.amortizacion, { decimales: 2, signo: true }) }}</span>
+        <span class="valor-sensible">resultado {{ importeOSinDato(t.resultado) }}</span>
+        <span>{{ t.rentabilidad === null ? 'sin datos' : porcentaje(t.rentabilidad, 2, true) }}</span>
+      </div>
+    </div>
+  </ng-container>
+
   <h3 class="subtitulo">Distribución por categorías</h3>
 
   <!-- ===== Grid de categorías — SIEMPRE EXPANDIDAS ===== -->

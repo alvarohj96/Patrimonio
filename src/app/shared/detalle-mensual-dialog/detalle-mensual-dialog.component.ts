@@ -1,10 +1,15 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import { Chart, ArcElement, Tooltip, Legend } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+
+import { DetalleMes } from '../../models/aportaciones-rentabilidad';
+import { AportacionesRentabilidadService } from '../../services/aportaciones-rentabilidad.service';
+import { PatrimonioService } from '../../services/patrimonio.service';
+import { etiquetaMes, euros, porcentaje } from '../formato';
 
 Chart.register(ArcElement, Tooltip, Legend);
 
@@ -36,6 +41,15 @@ export class DetalleMensualDialogComponent implements OnInit {
 
   totalMes = 0;
 
+  /** Descomposición de la variación del mes (aportaciones, amortización, resultado); `null` si no aplica. */
+  detalleFlujos: DetalleMes | null = null;
+  readonly euros = euros;
+  readonly porcentaje = porcentaje;
+  readonly etiquetaMes = etiquetaMes;
+
+  private readonly patrimonio = inject(PatrimonioService);
+  private readonly calculo = inject(AportacionesRentabilidadService);
+
   /** Ya no se usa para expandir/colapsar — se mantiene por si se reutiliza */
   categoriasAbiertas: { [cat: string]: boolean } = {};
 
@@ -54,6 +68,20 @@ export class DetalleMensualDialogComponent implements OnInit {
 
     this.calcularTotales();
     this.prepararDonut();
+
+    if (this.data?.mesIso) {
+      this.detalleFlujos = this.calculo.resumenMes(this.patrimonio.getRegistros(), this.data.mesIso);
+    }
+  }
+
+  /** Texto de un importe opcional: «sin dato» cuando no se conoce. */
+  importeOSinDato(valor: number | null, signo = true): string {
+    return valor === null ? 'sin dato' : euros(valor, { decimales: 2, signo });
+  }
+
+  /** Periodo real del tramo («ene 2026 → abr 2026» si hay huecos). */
+  periodo(desde: string, hasta: string): string {
+    return desde === hasta ? etiquetaMes(hasta) : `${etiquetaMes(desde)} → ${etiquetaMes(hasta)}`;
   }
 
   public donutOptions: any = {

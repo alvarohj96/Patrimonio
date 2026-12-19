@@ -1,0 +1,40 @@
+<article class="tarjeta">
+  <header class="cabecera">
+    <h2 class="titulo">Rentabilidad con cobertura</h2>
+    <p class="subtitulo">Solo cuentan los meses con flujo registrado; «sin datos» nunca es 0 %</p>
+  </header>
+
+  <table class="tabla">
+    <thead>
+      <tr><th>Periodo</th><th class="num">Rentabilidad</th><th class="num">Cobertura</th></tr>
+    </thead>
+    <tbody>
+      @for (f of filas(); track f.nombre) {
+        <tr>
+          <td>{{ f.nombre }}<span class="periodo">{{ f.periodo }}</span></td>
+          <td class="num" [class]="'num ' + signo(f.acumulada.rentabilidad)">
+            {{ f.acumulada.rentabilidad === null ? 'sin datos' : porcentaje(f.acumulada.rentabilidad, 2, true) }}
+          </td>
+          <td class="num">{{ f.acumulada.mesesConDato }} de {{ f.acumulada.mesesTotales }} meses</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (categorias().length) {
+    <h3 class="subtitulo-tabla">Por categoría · {{ nombrePeriodo() }}</h3>
+    <table class="tabla">
+      <tbody>
+        @for (c of categorias(); track c.categoria) {
+          <tr>
+            <td>{{ c.categoria }}</td>
+            <td class="num" [class]="'num ' + signo(c.resumen.acumulada.rentabilidad)">
+              {{ c.resumen.acumulada.rentabilidad === null ? 'sin datos' : porcentaje(c.resumen.acumulada.rentabilidad, 2, true) }}
+            </td>
+            <td class="num">{{ c.resumen.acumulada.mesesConDato }} de {{ c.resumen.acumulada.mesesTotales }} meses</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</article>

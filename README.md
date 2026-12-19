@@ -59,10 +59,26 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
 
 
+## Aportaciones vs rentabilidad
+
+Cada registro mensual de subcategoría admite un campo opcional `flujoNeto` (€ con signo): positivo si entró dinero en
+la posición (aportación, traspaso entrante, compra, reforma) y negativo si salió. **Ausente = «sin dato»; `0` = «sin
+flujo»**; el histórico anterior queda «sin dato». Los traspasos se registran en las dos posiciones. En Inmuebles el
+flujo es «tu parte» y la amortización de la hipoteca se deriva del cambio de deuda (no va en `flujoNeto`).
+
+Por posición y tramo entre dos registros: `variación = neto final − neto inicial`,
+`amortización = deuda inicial − deuda final`, `resultado = variación − flujo − amortización` y rentabilidad
+(Modified Dietz) `resultado / (neto inicial + flujo/2 + amortización/2)`. Sin flujo o con denominador ≤ 0 es «sin datos»,
+nunca 0 %. La rentabilidad acumulada encadena los meses con dato (TWR aproximado) e indica su cobertura. Altas y bajas no
+entran en la rentabilidad. El cálculo está en `src/app/services/aportaciones-rentabilidad.service.ts`.
+
+CSV: `Mes;Categoría;Subcategoría;Valor (€);Deuda (€);Cantidad;Flujo neto (€)`. Los CSV antiguos (6 columnas) se importan
+con todos los flujos «sin dato».
+
 ## Copias en Google Drive
 
 La app puede subir una copia de seguridad mensual de tus datos a tu Google Drive, en **formato CSV** (el mismo
-archivo que genera «Exportar CSV» en *Entrada mensual*, importable desde allí). Se configura desde el icono de nube
+archivo que genera «Exportar CSV» en *Entrada mensual*, importable desde allí, incluida la columna «Flujo neto (€)»). Se configura desde el icono de nube
 de la barra superior. Si no configuras nada, la función queda desactivada y el resto de la app no cambia.
 
 ### Cómo funciona

@@ -1,0 +1,63 @@
+@use '../../../../shared/dashboard' as dash;
+
+:host {
+  @include dash.celda-grid;
+}
+
+.tarjeta {
+  @include dash.tarjeta;
+  gap: 12px;
+}
+
+.titulo {
+  @include dash.titulo;
+}
+
+.subtitulo {
+  @include dash.subtitulo;
+}
+
+.subtitulo-tabla {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 8px 4px;
+    text-align: left;
+    border-top: 1px solid var(--dash-linea);
+  }
+
+  th {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dash-texto-suave);
+    border-top: 0;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.periodo {
+  display: block;
+  font-size: 11px;
+  color: var(--dash-texto-tenue);
+}
+
+.positivo {
+  color: var(--dash-positivo);
+}
+
+.negativo {
+  color: var(--dash-negativo);
+}

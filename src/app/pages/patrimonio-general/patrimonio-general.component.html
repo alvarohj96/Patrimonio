@@ -39,6 +39,30 @@
       </section>
     }
 
+    <!-- FILA 3b · Aportaciones vs rentabilidad (5 + 7, 7 + 5) -->
+    @if (analisis(); as an) {
+      @if (ventana(); as v) {
+        <section class="fila fila--cabecera" aria-label="Aportaciones vs rentabilidad">
+          <div class="col-12 cabecera-seccion">
+            <div>
+              <h2 class="titulo-seccion">Aportaciones vs rentabilidad</h2>
+              <p class="subtitulo-seccion">Cuánto de la variación es dinero que has puesto y cuánto es resultado.</p>
+            </div>
+            <app-selector-segmentado etiqueta="Periodo" [opciones]="opcionesPeriodo" [valor]="periodoAnalisis()"
+              (cambio)="periodoAnalisis.set($event)" />
+          </div>
+        </section>
+        <section class="fila" aria-label="Variación descompuesta">
+          <app-kpi-variacion-descompuesta class="col-5" [ventana]="v" />
+          <app-waterfall-variacion class="col-7" [ventana]="v" />
+        </section>
+        <section class="fila" aria-label="Capital aportado, resultado y rentabilidades">
+          <app-aportado-vs-resultado class="col-7" [serie]="an.serie" />
+          <app-rentabilidades-periodo class="col-5" [ventanas]="an.ventanas" [periodo]="periodoAnalisis()" />
+        </section>
+      }
+    }
+
     <!-- FILA 4 · Consistencia de ahorro (6) + comparador antes → después (6) -->
     <section class="fila" aria-label="Consistencia y comparación entre fechas">
       <app-consistencia-ahorro class="col-6" [serie]="serie()" />

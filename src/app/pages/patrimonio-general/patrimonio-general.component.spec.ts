@@ -72,4 +72,40 @@ describe('PatrimonioGeneralComponent', () => {
     expect(document.body.classList.contains('modo-privacidad')).toBe(true);
     expect(localStorage.getItem('modo_privacidad')).toBe('true');
   });
+
+  describe('Aportaciones vs rentabilidad', () => {
+    it('no se muestra con un solo mes registrado', async () => {
+      sembrar([{ mes: '2026-11', valores: { Fondos: { A: { valor: 1000 } } } }]);
+      const el = await crear();
+      expect(el.querySelector('app-kpi-variacion-descompuesta')).toBeNull();
+    });
+
+    it('con dos meses y flujo muestra la descomposición y las rentabilidades', async () => {
+      sembrar([
+        { mes: '2026-10', valores: { Fondos: { A: { valor: 50000 } } } },
+        { mes: '2026-11', valores: { Fondos: { A: { valor: 52000, flujoNeto: 1000 } } } }
+      ]);
+      const el = await crear();
+
+      ['app-kpi-variacion-descompuesta', 'app-waterfall-variacion', 'app-aportado-vs-resultado', 'app-rentabilidades-periodo']
+        .forEach(selector => expect(el.querySelector(selector)).not.toBeNull());
+
+      const kpi = el.querySelector('app-kpi-variacion-descompuesta')!.textContent!;
+      expect(kpi).toContain('Aportaciones netas');
+      expect(kpi).toContain('1,98');
+      expect(el.querySelector('app-rentabilidades-periodo')!.textContent).toContain('1 de 1 meses');
+    });
+
+    it('sin flujos registrados muestra «sin datos» y nunca un 0 %', async () => {
+      sembrar([
+        { mes: '2026-10', valores: { Fondos: { A: { valor: 50000 } } } },
+        { mes: '2026-11', valores: { Fondos: { A: { valor: 52000 } } } }
+      ]);
+      const el = await crear();
+      const texto = el.querySelector('app-rentabilidades-periodo')!.textContent!;
+      expect(texto).toContain('sin datos');
+      expect(texto).not.toContain('0,00');
+      expect(el.querySelector('app-kpi-variacion-descompuesta')!.textContent).toContain('Sin atribuir');
+    });
+  });
 });

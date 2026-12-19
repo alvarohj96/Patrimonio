@@ -173,4 +173,44 @@ describe('PatrimonioService', () => {
       expect(service.contarMesesPorSubcategoria('Vacia')).toEqual({});
     });
   });
+
+  describe('flujoNeto: migración de datos existentes', () => {
+    const sembrar = (registros: unknown) => {
+      localStorage.clear();
+      localStorage.setItem('patrimonioMensual', JSON.stringify(registros));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({});
+      return TestBed.inject(PatrimonioService);
+    };
+
+    it('los datos antiguos sin flujoNeto se cargan intactos y quedan «sin dato», nunca a 0', () => {
+      const antiguos: RegistroMensual[] = [
+        { mes: '2026-09', valores: { Fondos: { A: { valor: 100, cantidad: 2 } }, Inmuebles: { Piso: { valor: 200000, deuda: 120000, porcentaje: 50 } } } },
+        { mes: '2026-10', valores: { Fondos: { A: { valor: 120 } } } }
+      ];
+      const serv = sembrar(JSON.parse(JSON.stringify(antiguos)));
+
+      expect(serv.getRegistros()).toEqual(antiguos);
+      serv.getRegistros().forEach(r => Object.values(r.valores).forEach(subs =>
+        Object.values(subs).forEach(e => expect('flujoNeto' in e).toBe(false))));
+      expect(JSON.parse(localStorage.getItem('patrimonioMensual')!)).toEqual(antiguos);
+    });
+
+    it('conserva los flujos válidos (incluido 0 y los negativos) y descarta los no numéricos', () => {
+      const serv = sembrar([{
+        mes: '2026-10',
+        valores: { Fondos: { A: { valor: 1, flujoNeto: 0 }, B: { valor: 1, flujoNeto: -5 }, C: { valor: 1, flujoNeto: null }, D: { valor: 1, flujoNeto: 'x' } } }
+      }]);
+      const f = serv.getRegistros()[0].valores['Fondos'];
+      expect(f['A'].flujoNeto).toBe(0);
+      expect(f['B'].flujoNeto).toBe(-5);
+      expect('flujoNeto' in f['C']).toBe(false);
+      expect('flujoNeto' in f['D']).toBe(false);
+    });
+
+    it('el formato numérico muy antiguo se conserva tal cual, sin inventar flujo', () => {
+      const serv = sembrar([{ mes: '2020-01', valores: { Fondos: { A: 500 } } }]);
+      expect(serv.getRegistros()[0].valores['Fondos']['A']).toBe(500 as any);
+    });
+  });
 });

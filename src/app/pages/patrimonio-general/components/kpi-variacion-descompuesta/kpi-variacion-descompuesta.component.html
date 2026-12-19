@@ -1,0 +1,40 @@
+<article class="tarjeta">
+  <span class="etiqueta">Variación descompuesta · {{ nombrePeriodo() }}</span>
+
+  @if (agregado(); as a) {
+    <span class="cifra valor-sensible" [class]="signo(a.variacion)">{{ euros(a.variacion, { signo: true }) }}</span>
+    <span class="periodo">{{ periodoReal() }}</span>
+
+    <dl class="partes">
+      <div>
+        <dt>Aportaciones netas</dt>
+        <dd class="valor-sensible">{{ euros(a.flujo, { signo: true }) }}</dd>
+      </div>
+      <div>
+        <dt>Amortización de deuda</dt>
+        <dd class="valor-sensible">{{ euros(a.amortizacion, { signo: true }) }}</dd>
+      </div>
+      <div>
+        <dt>Resultado de mercado</dt>
+        <dd class="valor-sensible" [class]="signo(a.resultado)">{{ euros(a.resultado, { signo: true }) }}</dd>
+      </div>
+      @if (a.sinAtribuir !== 0) {
+        <div>
+          <dt>Sin atribuir (sin flujo registrado)</dt>
+          <dd class="valor-sensible">{{ euros(a.sinAtribuir, { signo: true }) }}</dd>
+        </div>
+      }
+    </dl>
+
+    <p class="pie">
+      @if (acumulada().rentabilidad === null) {
+        Rentabilidad: sin datos (faltan flujos registrados).
+      } @else {
+        Rentabilidad {{ porcentaje(acumulada().rentabilidad!, 2, true) }} · {{ acumulada().mesesConDato }} de
+        {{ acumulada().mesesTotales }} meses con dato
+      }
+    </p>
+  } @else {
+    <p class="vacio">No hay movimientos en este periodo.</p>
+  }
+</article>

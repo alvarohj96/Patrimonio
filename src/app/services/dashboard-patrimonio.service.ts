@@ -17,6 +17,7 @@ import {
 } from '../models/dashboard-patrimonio';
 import { ajustarBrillo } from '../shared/color';
 import { sumarMeses } from '../shared/formato';
+import { AportacionesRentabilidadService } from './aportaciones-rentabilidad.service';
 import { ObjetivosSuggest } from './objetivos.model';
 import { RegistroMensual } from './patrimonio.service';
 import { SimuladorIndependenciaService } from './simulador-independencia.service';
@@ -51,6 +52,7 @@ export class DashboardPatrimonioService {
   static readonly MESES_MAXIMOS_PROYECCION = 600;
 
   private readonly independencia = inject(SimuladorIndependenciaService);
+  private readonly aportaciones = inject(AportacionesRentabilidadService);
 
   // ------------------------------------------------------
   // Serie mensual
@@ -168,10 +170,13 @@ export class DashboardPatrimonioService {
   }
 
   /**
-   * Ahorro mensual de referencia: variación media mensual del patrimonio en los últimos
-   * 12 meses (incluye revalorizaciones). `null` si no es positiva o no hay histórico.
+   * Ahorro mensual de referencia. Si se pasan los registros y hay meses con todos los flujos conocidos,
+   * es el ahorro neto real (aportaciones + amortización); si no, la variación media mensual del patrimonio
+   * en los últimos 12 meses (incluye revalorizaciones). `null` si no es positivo o no hay histórico.
    */
-  ahorroMensualSugerido(serie: SerieDashboard): number | null {
+  ahorroMensualSugerido(serie: SerieDashboard, registros?: readonly RegistroMensual[]): number | null {
+    const real = registros ? this.aportaciones.ahorroNetoMedio(registros) : null;
+    if (real) return real.importe > 0 ? Math.round(real.importe) : null;
     const media = this.independencia.variacionMediaMensual(serie.puntos.map(p => ({ mes: p.mes, total: p.total })));
     return media && media.importe > 0 ? Math.round(media.importe) : null;
   }

@@ -89,6 +89,50 @@
 
         <mat-expansion-panel>
             <mat-expansion-panel-header>
+                <mat-panel-title>💶 Aportaciones vs rentabilidad</mat-panel-title>
+            </mat-expansion-panel-header>
+
+            <p>
+                Un saldo que sube no siempre es rentabilidad: puede ser dinero que has aportado, un traspaso, una
+                amortización de hipoteca o resultado de mercado. Para separarlos, al registrar un mes puedes indicar
+                el <strong>flujo neto</strong> de cada subcategoría: el dinero que ha entrado o salido de esa posición
+                desde su registro anterior.
+            </p>
+
+            <ul>
+                <li>
+                    <strong>Sin dato</strong> (por defecto): no sabes qué parte de la variación es aportación. Es distinto
+                    de <strong>Sin flujo</strong> (0 €), que significa que no entró ni salió dinero. Tu histórico anterior
+                    queda como «sin dato».
+                </li>
+                <li>
+                    <strong>Aportación</strong> si entró dinero (aportación, traspaso entrante, compra, reforma) y
+                    <strong>Retirada</strong> si salió (retirada, venta, traspaso saliente, devolución).
+                </li>
+                <li>
+                    Un <strong>traspaso</strong> entre posiciones se anota en las dos: aportación en el destino y retirada
+                    en el origen. Así se cancelan en el total.
+                </li>
+                <li>
+                    En <strong>Inmuebles</strong> indica tu parte (sin aplicar el %). La amortización de la hipoteca no se
+                    anota: se calcula sola con el cambio de deuda.
+                </li>
+                <li>
+                    La app puede <strong>sugerirte</strong> el flujo (en un alta, en Liquidez o por la variación de unidades
+                    × precio medio), pero solo se aplica si pulsas «Usar». «Copiar mes anterior» nunca copia el flujo.
+                </li>
+            </ul>
+
+            <p>
+                Con el flujo, cada mes se descompone en <em>variación = aportaciones + amortización + resultado</em>. La
+                rentabilidad del periodo usa el método Modified Dietz (el flujo cuenta a mitad de periodo) y la acumulada
+                encadena los meses con dato. Si falta el flujo o la base es 0 o negativa, verás «sin datos», nunca un 0 %.
+                Cada cifra indica cuántos meses cubre. Lo verás en el detalle de cada mes y en «Patrimonio general».
+            </p>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel>
+            <mat-expansion-panel-header>
                 <mat-panel-title>🏠 Inmuebles y deuda</mat-panel-title>
             </mat-expansion-panel-header>
 
@@ -190,6 +234,7 @@
                     aviso con un botón para hacerla
                 </li>
                 <li>Con «Crear copia ahora» puedes hacer una copia en cualquier momento</li>
+                <li>La copia incluye el flujo neto de cada posición (columna «Flujo neto (€)»)</li>
             </ul>
 
             <p>
@@ -220,6 +265,10 @@
                 <li>
                     Análisis de deudas actuales
                 </li>
+                <li>
+                    Aportaciones vs rentabilidad: variación descompuesta, gráfico waterfall, capital aportado frente a
+                    resultado y rentabilidades por periodo con su cobertura (necesita flujos registrados)
+                </li>
             </ul>
 
             <p>
@@ -249,6 +298,10 @@
                 </li>
                 <li>
                     Elige ver los importes en euros de hoy (descontando la inflación) o en euros futuros
+                </li>
+                <li>
+                    El ahorro sugerido usa la <strong>media real de ahorro neto</strong> (aportaciones + amortización) de los
+                    meses en que tienes todos los flujos registrados; si no los hay, la variación media del patrimonio
                 </li>
             </ul>
 
@@ -307,6 +360,11 @@
                 </li>
                 <li>
                     Permite migrar datos desde otras herramientas
+                </li>
+                <li>
+                    Incluye la columna «Flujo neto (€)»: vacía es «sin dato» y 0 es «sin flujo». Los CSV antiguos sin esa
+                    columna se siguen importando, pero al importar se sustituyen todos tus datos: si ya tienes flujos
+                    registrados, la app te avisará de que se perderán
                 </li>
             </ul>
         </mat-expansion-panel>
